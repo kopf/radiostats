@@ -62,3 +62,22 @@ Scrapers do **not** need to take care of the following:
 * Determining a canonical artist name and song title for entries (the [normalize job](https://github.com/kopf/radiostats/blob/master/scraper/management/commands/normalize.py) takes care of this, querying Last.fm for metadata, so that the application doesn't record "Beatles, The - Taxman" and "The Beatles - Taxman" as two different songs by different artists)
 * Deduplication of mistakenly duplicated tracks on radio websites (the [remove_duplicates job](https://github.com/kopf/radiostats/blob/master/scraper/management/commands/remove_duplicates.py) takes care of this)
 * Retrying GET requests (as long as the `http_get` helper is used)
+
+## Test a scraper
+
+Include an offline test for each new station or playlist format. See
+[`test_station_scrapers.py`](tests/unit/test_station_scrapers.py) for examples.
+
+* Use a fixed date and a small, representative HTML or JSON response. Mock the
+  HTTP or database call where the scraper uses it. Keep credentials out of fixtures.
+* Call `scrape()` and check the artist, title and play time in `tracks`. Cover
+  station-specific edge cases such as missing metadata or a page crossing midnight.
+* For changes to the scrape job, check the stored plays in the Django test database.
+  [The ByteFM test](tests/integration/test_station_scrape.py) exercises the runner
+  with a simulated source database.
+
+If you don't have a local `radiostats/settings/auth.py`, copy
+`radiostats/settings/auth.py.example` to that path and set `SECRET_KEY` to a nonempty
+dummy value for tests.
+Run `uv run pytest tests/unit/test_station_scrapers.py tests/integration/test_station_scrape.py`
+to check these examples and `uv run pytest` for the full suite.
